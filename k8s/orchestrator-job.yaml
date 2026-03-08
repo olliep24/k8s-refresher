@@ -1,0 +1,52 @@
+# ServiceAccount + RBAC so the orchestrator Pod can create Jobs
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: orchestrator
+  namespace: default
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: job-creator
+  namespace: default
+rules:
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["create", "get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: orchestrator-job-creator
+  namespace: default
+subjects:
+  - kind: ServiceAccount
+    name: orchestrator
+    namespace: default
+roleRef:
+  kind: Role
+  name: job-creator
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: orchestrator
+spec:
+  template:
+    spec:
+      serviceAccountName: orchestrator
+      restartPolicy: Never
+      containers:
+        - name: orchestrator
+          image: k8s-refresher-orchestrator:latest
+          imagePullPolicy: Never  # use local image (Docker Desktop)
+          env:
+            - name: REDIS_HOST
+              value: redis
+            - name: CHUNK_SIZE
+              value: "10"
+            - name: WORKER_IMAGE
+              value: k8s-refresher-worker:latest
+      backoffLimit: 1
