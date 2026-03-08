@@ -34,6 +34,7 @@ kind: Job
 metadata:
   name: orchestrator
 spec:
+  backoffLimit: 1
   template:
     spec:
       serviceAccountName: orchestrator
@@ -45,8 +46,9 @@ spec:
           env:
             - name: REDIS_HOST
               value: redis
+            - name: REDIS_PORT
+              value: "6379"
             - name: CHUNK_SIZE
               value: "10"
             - name: WORKER_IMAGE
               value: k8s-refresher-worker:latest
-      backoffLimit: 1
